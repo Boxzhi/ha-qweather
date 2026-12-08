@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "和风天气 JWT 配置",
+        "description": "仅在 HA 本地填写 Ed25519 私钥。凭据需要开启财务汇总访问权限。",
+        "data": {
+          "api_host": "API Host",
+          "developer_id": "开发者 ID",
+          "project_id": "项目 ID",
+          "credential_id": "凭据 ID",
+          "private_key": "Ed25519 私钥（PEM）"
+        }
+      }
+    },
+    "error": {
+      "invalid_credentials": "域名、ID 或私钥格式错误",
+      "cannot_connect": "认证、财务权限或额度不可用"
+    },
+    "abort": {
+      "already_configured": "仅支持一个和风天气账户"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "其他天气位置",
+        "description": "默认包含 HA 家庭位置。新增列表对象：id、name、mode（fixed/entity），以及 latitude/longitude 或 entity_id。",
+        "data": {
+          "locations": "其他位置"
+        }
+      }
+    },
+    "error": {
+      "invalid_locations": "位置配置无效或重复"
+    }
+  }
+}

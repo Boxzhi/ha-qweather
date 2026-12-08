@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "QWeather JWT credentials",
+        "description": "Paste the Ed25519 private PEM only in your local HA. The credential must have finance summary permission.",
+        "data": {
+          "api_host": "API Host",
+          "developer_id": "Developer ID",
+          "project_id": "Project ID",
+          "credential_id": "Credential ID",
+          "private_key": "Ed25519 private key (PEM)"
+        }
+      }
+    },
+    "error": {
+      "invalid_credentials": "Invalid host, ID or private key",
+      "cannot_connect": "Authentication, finance permission or quota unavailable"
+    },
+    "abort": {
+      "already_configured": "Only one QWeather account is supported"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Additional weather locations",
+        "description": "Home is always included. Add a list of objects with id, name, mode (fixed/entity), latitude/longitude or entity_id.",
+        "data": {
+          "locations": "Additional locations"
+        }
+      }
+    },
+    "error": {
+      "invalid_locations": "Invalid or duplicate location"
+    }
+  }
+}
