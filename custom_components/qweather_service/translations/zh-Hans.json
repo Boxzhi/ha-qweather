@@ -34,5 +34,21 @@
     "error": {
       "invalid_locations": "位置配置无效或重复"
     }
+  },
+  "entity": {
+    "sensor": {
+      "monthly_requests": {
+        "name": "本月请求量"
+      },
+      "aqi": {
+        "name": "空气质量指数"
+      },
+      "pm2_5": {
+        "name": "PM2.5"
+      },
+      "alerts": {
+        "name": "气象预警"
+      }
+    }
   }
 }

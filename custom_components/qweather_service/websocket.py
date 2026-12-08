@@ -2,7 +2,7 @@
 import time
 import voluptuous as vol
 from homeassistant.components import websocket_api
-from .const import DOMAIN, DEFAULT_PARTS, WEATHER_PARTS
+from .const import DOMAIN, VERSION, DEFAULT_PARTS, WEATHER_PARTS
 from .client import APIError
 from .budget import BudgetExceeded
 
@@ -90,5 +90,5 @@ async def ws_status(hass, connection, msg):
             result["stats"] = {"as_of": stats.get("asOf"), "success": stats.get("success", [])}
         except (APIError, BudgetExceeded):
             result["stats"] = None
-        return {**client.budget.status(), **result}
+        return {**client.budget.status(), **result, "version": VERSION}
     await respond(hass, connection, msg, status)

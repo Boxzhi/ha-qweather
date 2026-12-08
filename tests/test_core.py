@@ -190,3 +190,48 @@ def test_positive_charges_block_weather():
         assert r["errors"]["current"] == "finance_guard"
         assert len(session.calls) == 1
     asyncio.run(run())
+
+
+def test_budget_live_listener():
+    async def run():
+        store = Store()
+        budget = Budget(store, clock=lambda: NOW)
+        values = []
+        remove = budget.subscribe(lambda: values.append(budget.count()))
+        await budget.reserve()
+        await budget.reserve()
+        remove()
+        await budget.reserve()
+        assert values == [1, 2] and store.data["count"] == 3
+    asyncio.run(run())
+
+
+def test_minutely_reason_and_stale_summary():
+    from qweather_service.models import minutely_data
+    raw = {"updateTime": (NOW-timedelta(minutes=9)).isoformat(), "summary": "10分钟后下雨",
+           "minutely": [{"fxTime": (NOW+timedelta(minutes=5)).isoformat(), "precip": "0.2"}]}
+    value, info = minutely_data(raw, NOW)
+    assert value["summary"] is None and info["summary_status"] == "summary_outdated"
+    assert info["age_seconds"] == 540 and info["future_point_count"] == 1
+    raw["updateTime"] = NOW.isoformat()
+    assert minutely_data(raw, NOW)[0]["summary"] == "10分钟后下雨"
+    raw["updateTime"] = (NOW-timedelta(minutes=99)).isoformat()
+    value, info = minutely_data(raw, NOW)
+    assert value is None and info["summary_status"] == "stale_minutely"
+
+
+def test_alert_projection_and_effective_time():
+    from qweather_service.models import alert_details
+    data = {"id": "1", "headline": "大风蓝色预警", "eventType": {"name": "大风"},
+            "color": {"code": "blue"}, "icon": "1006", "senderName": "气象台"}
+    assert alert_details(data)["color"] == "blue"
+    assert alert_details(data)["event"] == "大风"
+    assert active_alerts({"alerts": [{**data, "effectiveTime": (NOW+timedelta(hours=1)).isoformat()}]}, NOW) == []
+
+
+def test_compact_location_label():
+    rows = locations({"location": [{"id": "1", "name": "临川", "adm1": "江西省",
+        "adm2": "抚州", "country": "中国", "lat": "27.9351", "lon": "116.31193"}]})
+    assert rows[0]["label"] == "中国 · 江西省 · 抚州 · 临川"
+    assert rows[0]["display_label"] == "江西省 · 抚州 · 临川"
+    assert rows[0]["administration"] == "江西省 · 抚州"

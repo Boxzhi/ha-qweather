@@ -109,14 +109,43 @@ def active_alerts(data, now):
     for row in rows:
         ident = str(row.get("id", ""))
         expires = timestamp(row.get("expireTime"))
+        effective = timestamp(row.get("effectiveTime"))
         typ = (row.get("messageType") or {}).get("code")
         if not ident or ident in seen or ident in superseded or typ == "cancel" or row.get("urgency") == "past":
             continue
-        if expires and expires <= now:
+        if (expires and expires <= now) or (effective and effective > now):
             continue
         seen.add(ident)
         result.append(row)
     return result
+
+
+def alert_details(row):
+    """A compact projection; keep the original API alert list unchanged."""
+    return {"id": row.get("id"), "headline": row.get("headline"),
+            "sender": row.get("senderName"), "event": (row.get("eventType") or {}).get("name"),
+            "severity": row.get("severity"), "color": (row.get("color") or {}).get("code"),
+            "icon": row.get("icon"), "issued": row.get("issuedTime"),
+            "effective": row.get("effectiveTime"), "expires": row.get("expireTime"),
+            "description": row.get("description"), "instruction": row.get("instruction")}
+
+
+def minutely_data(raw, now):
+    """Explain why relative summaries are hidden; do not return stale text."""
+    dt = timestamp(raw.get("updateTime"))
+    age = round((now - dt).total_seconds()) if dt else None
+    rows = raw.get("minutely") or []
+    points = [x for x in rows if timestamp(x.get("fxTime")) and timestamp(x["fxTime"]) >= now]
+    reason = ("stale_minutely" if not fresh(raw.get("updateTime"), now, 900) else
+              "empty_minutely" if not points else
+              "summary_outdated" if not fresh(raw.get("updateTime"), now, 300) else
+              "summary_missing" if not raw.get("summary") else "ok")
+    info = {"update_time": raw.get("updateTime"), "age_seconds": age,
+            "point_count": len(rows), "future_point_count": len(points), "summary_status": reason}
+    if reason in ("stale_minutely", "empty_minutely"):
+        return None, info
+    return {"time": raw.get("updateTime"), "summary": raw.get("summary") if reason == "ok" else None,
+            "points": points}, info
 
 
 def air_quality(data):
@@ -141,7 +170,9 @@ def locations(data):
         seen.add(ident)
         labels = list(dict.fromkeys(x for x in (row.get("country"), row.get("adm1"),
                                                row.get("adm2"), row.get("name")) if x))
+        display = labels[1:] if row.get("country") == "中国" and len(labels) > 1 else labels
         result.append({"id": ident, "name": row.get("name"), "label": " · ".join(labels),
+                       "display_label": " · ".join(display), "administration": " · ".join(x for x in display if x != row.get("name")),
                        "country": row.get("country"), "province": row.get("adm1"),
                        "city": row.get("adm2"), "latitude": number(row.get("lat")),
                        "longitude": number(row.get("lon")), "timezone": row.get("tz")})

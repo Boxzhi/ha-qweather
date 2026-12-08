@@ -1,6 +1,6 @@
 {
   "domain": "qweather_service",
-  "name": "QWeather",
+  "name": "和风天气 (QWeather)",
   "codeowners": [
     "@Boxzhi"
   ],
@@ -10,5 +10,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Boxzhi/ha-qweather/issues",
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }

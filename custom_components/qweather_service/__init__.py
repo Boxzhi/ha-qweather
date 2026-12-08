@@ -99,6 +99,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except BaseException:
         domain_data.pop("runtime", None)
         raise
+    if entry.title == "QWeather":
+        hass.config_entries.async_update_entry(entry, title="和风天气")
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 

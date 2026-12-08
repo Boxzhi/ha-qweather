@@ -12,7 +12,7 @@ from .auth import JWT
 from .budget import BudgetExceeded
 from .const import TTL, DEFAULT_PARTS, WEATHER_PARTS, ATTRIBUTION
 from .models import (coords, observation, daily, fresh, timestamp, active_alerts,
-                     air_quality, locations, history, number)
+                     air_quality, locations, history, number, minutely_data)
 
 
 class APIError(Exception):
@@ -124,7 +124,7 @@ class Client:
         lang = {"lang": "zh", "localTime": "true"}
         # Date is derived in the caller's selected timezone; explicit for date-bound endpoints.
         result = {"source": "qweather", "latitude": lat, "longitude": lon,
-                  "attribution": [ATTRIBUTION], "data": {}, "errors": {},
+                  "attribution": [ATTRIBUTION], "data": {}, "errors": {}, "diagnostics": {},
                   "units": {"temperature": "°C", "humidity": "%", "wind_speed": "km/h",
                             "visibility": "km", "pressure": "hPa", "precipitation": "mm"}}
         now = self.clock()
@@ -159,16 +159,10 @@ class Client:
                     value = air_quality(raw)
                 elif kind == "minutely":
                     raw = await self._get(kind, "/v7/minutely/5m", {"location": pos, "lang": "zh"}, True)
-                    if not fresh(raw.get("updateTime"), self.clock(), 900):
-                        raise APIError("stale_minutely")
-                    value = {"time": raw.get("updateTime"), "summary": raw.get("summary"),
-                             "points": [x for x in raw.get("minutely", []) if timestamp(x.get("fxTime"))
-                                        and timestamp(x["fxTime"]) >= self.clock()]}
-                    if not value["points"]:
-                        raise APIError("empty_minutely")
-                    # A relative summary is anchored at updateTime, not at the display time.
-                    if not fresh(raw.get("updateTime"), self.clock(), 300):
-                        value["summary"] = None
+                    value, info = minutely_data(raw, self.clock())
+                    result["diagnostics"]["minutely"] = info
+                    if value is None:
+                        raise APIError(info["summary_status"])
                 elif kind == "history":
                     if not location_id or not date:
                         raise APIError("history_requires_verified_location_id_and_date")

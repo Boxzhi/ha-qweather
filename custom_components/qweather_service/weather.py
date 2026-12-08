@@ -41,8 +41,8 @@ class QWeatherEntity(CoordinatorEntity, WeatherEntity):
         loc = coordinator.location
         self._attr_unique_id = entry.entry_id + "_" + loc["id"] + "_weather"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id + "_" + loc["id"])},
-                                            name="QWeather " + loc["name"], manufacturer="QWeather",
-                                            model="Weather location")
+                                            name="和风天气" if loc["id"] == "home" else "和风天气 " + loc["name"], manufacturer="QWeather",
+                                            model="天气位置")
 
     def _current(self, key):
         return (self.coordinator.data or {}).get("data", {}).get("current", {}).get(key)

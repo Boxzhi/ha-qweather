@@ -38,15 +38,15 @@ jobs:
         with:
           category: integration
           ignore: brands
-  release_v011:
-    name: Release v0.1.1
+  release_v012:
+    name: Release v0.1.2
     needs: [tests, ha_contract, hassfest, hacs]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency:
-      group: qweather-release-v0.1.1
+      group: qweather-release-v0.1.2
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -61,12 +61,12 @@ jobs:
         run: |
           set -euo pipefail
           version=$(python -c 'import json; print(json.load(open("custom_components/qweather_service/manifest.json"))["version"])')
-          if [[ "$version" != "0.1.1" ]]; then
+          if [[ "$version" != "0.1.2" ]]; then
             echo "Only the target version is eligible for this job."
             exit 0
           fi
-          if gh release view v0.1.1 >/dev/null 2>&1; then
+          if gh release view v0.1.2 >/dev/null 2>&1; then
             echo "Release already exists."
             exit 0
           fi
-          gh release create v0.1.1 --target "$RELEASE_COMMIT" --title "QWeather Service v0.1.1" --notes "Fix HA WebSocket administrator authorization for status and search, report quota after status requests, and execute decorated handler regression tests. Live verification pending."
+          gh release create v0.1.2 --target "$RELEASE_COMMIT" --title "QWeather Service v0.1.2" --notes "Chinese entity names, local weather brand icon, live quota counter, alert details, compact location labels and minutely diagnostics. CI passed; HA upgrade verification pending."

@@ -84,6 +84,7 @@ def test_websocket_admin_handlers_execute():
         assert not errors
         assert results[0][1]["finance"]["month_charges"] == 0
         assert results[0][1]["requests"] == 8
+        assert results[0][1]["version"] == "0.1.2"
         assert results[1][1] == [{"name": "临川"}]
         client.search.assert_awaited_once_with("临川")
         client.finance.assert_awaited_once()

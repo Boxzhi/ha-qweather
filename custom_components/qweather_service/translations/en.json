@@ -34,5 +34,21 @@
     "error": {
       "invalid_locations": "Invalid or duplicate location"
     }
+  },
+  "entity": {
+    "sensor": {
+      "monthly_requests": {
+        "name": "Monthly requests"
+      },
+      "aqi": {
+        "name": "Air quality index"
+      },
+      "pm2_5": {
+        "name": "PM2.5"
+      },
+      "alerts": {
+        "name": "Weather alerts"
+      }
+    }
   }
 }

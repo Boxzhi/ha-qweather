@@ -42,7 +42,7 @@ class QWeatherConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except (APIError, BudgetExceeded, OSError):
                 errors["base"] = "cannot_connect"
             else:
-                return self.async_create_entry(title="QWeather", data=user_input)
+                return self.async_create_entry(title="和风天气", data=user_input)
         # Never echo submitted private key on validation failure.
         return self.async_show_form(step_id="user", data_schema=CREDENTIAL_SCHEMA, errors=errors)
 

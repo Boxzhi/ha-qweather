@@ -1,5 +1,8 @@
 """Fail-closed, persistent request reservation (all attempted requests count)."""
 import asyncio
+import logging
+
+_LOGGER = logging.getLogger(__name__)
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -15,6 +18,7 @@ class Budget:
         self.store = store
         self.clock = clock
         self.lock = asyncio.Lock()
+        self._listeners = set()
         self.data = initial if isinstance(initial, dict) else {}
         if self.data and (not isinstance(self.data.get("count"), int)
                           or self.data["count"] < 0):
@@ -32,6 +36,10 @@ class Budget:
         return {"month": self.month(), "requests": count, "limit": MONTH_LIMIT,
                 "state": "blocked" if count >= MONTH_LIMIT else "warning" if count >= WARN_LIMIT else "ok"}
 
+    def subscribe(self, listener):
+        self._listeners.add(listener)
+        return lambda: self._listeners.discard(listener)
+
     async def reserve(self, optional=False):
         async with self.lock:
             count = self.count()
@@ -41,3 +49,8 @@ class Budget:
             # A failed storage write must not allow a network request.
             await self.store.async_save(data)
             self.data = data
+            for listener in tuple(self._listeners):
+                try:
+                    listener()
+                except Exception:
+                    _LOGGER.warning("Unable to notify local request counter listener")
