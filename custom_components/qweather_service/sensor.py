@@ -75,5 +75,6 @@ class LocationSensor(CoordinatorEntity, SensorEntity):
     def extra_state_attributes(self):
         data = (self.coordinator.data or {}).get("data", {})
         if self.key == "alerts":
-            return {"headlines": [x.get("headline") for x in data.get("alerts", [])]}
+            return {"headlines": [x.get("headline") for x in data.get("alerts", [])],
+                    "data_attribution": (self.coordinator.data or {}).get("attribution", [ATTRIBUTION])}
         return {"category": data.get("air", {}).get("category")}

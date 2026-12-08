@@ -1,6 +1,6 @@
 """Import and validate actual HA 2026.12.0 interfaces, without network calls."""
 from custom_components.qweather_service import SCHEMA, async_weather, async_search
-from custom_components.qweather_service.config_flow import CREDENTIAL_SCHEMA, QWeatherOptionsFlow
+from custom_components.qweather_service.config_flow import CREDENTIAL_SCHEMA, QWeatherOptionsFlow, location_schema
 from custom_components.qweather_service.coordinator import configured_locations
 from custom_components.qweather_service.weather import QWeatherEntity, forecast
 from custom_components.qweather_service.sensor import BudgetSensor, LocationSensor
@@ -19,6 +19,7 @@ def test_contract():
                              "credential_id": "k", "private_key": "pem"})["private_key"] == "pem"
     assert callable(async_weather) and callable(async_search) and callable(ws_weather) and callable(ws_search)
     assert QWeatherOptionsFlow()
+    assert location_schema({})({}) == {"locations": []}
 
 
 def test_locations():

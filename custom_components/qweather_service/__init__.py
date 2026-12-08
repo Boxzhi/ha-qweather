@@ -4,6 +4,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers import config_validation as cv
 from homeassistant.const import Platform
 from homeassistant.exceptions import HomeAssistantError
 import voluptuous as vol
@@ -16,6 +17,7 @@ from .websocket import register_websocket
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.WEATHER, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 SCHEMA = vol.Schema({vol.Required("latitude"): vol.Coerce(float),
                      vol.Required("longitude"): vol.Coerce(float),
                      vol.Optional("parts", default=list(DEFAULT_PARTS)): [vol.In(WEATHER_PARTS)],

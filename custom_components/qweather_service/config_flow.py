@@ -62,13 +62,16 @@ class QWeatherOptionsFlow(config_entries.OptionsFlow):
                 errors["base"] = "invalid_locations"
             else:
                 return self.async_create_entry(title="", data=user_input)
-        schema = vol.Schema({vol.Optional("locations", default=self.config_entry.options.get("locations", [])):
+        return self.async_show_form(step_id="init", data_schema=location_schema(self.config_entry.options), errors=errors)
+
+
+def location_schema(options):
+    return vol.Schema({vol.Optional("locations", default=options.get("locations", [])):
                              ObjectSelector(ObjectSelectorConfig(multiple=True, label_field="name", fields={
                                  "id": {"selector": TextSelector(), "required": True, "label": "ID"},
                                  "name": {"selector": TextSelector(), "required": True, "label": "Name"},
                                  "mode": {"selector": SelectSelector(SelectSelectorConfig(options=["fixed", "entity"])), "required": True, "default": "fixed", "label": "Mode"},
-                                 "latitude": {"selector": NumberSelector(NumberSelectorConfig(min=-90, max=90, step=0.00001, mode="box")), "label": "Latitude"},
-                                 "longitude": {"selector": NumberSelector(NumberSelectorConfig(min=-180, max=180, step=0.00001, mode="box")), "label": "Longitude"},
+                                 "latitude": {"selector": NumberSelector(NumberSelectorConfig(min=-90, max=90, step="any", mode="box")), "label": "Latitude"},
+                                 "longitude": {"selector": NumberSelector(NumberSelectorConfig(min=-180, max=180, step="any", mode="box")), "label": "Longitude"},
                                  "entity_id": {"selector": EntitySelector(EntitySelectorConfig(domain=["person", "device_tracker", "zone"])), "label": "Location entity"},
                              }))})
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

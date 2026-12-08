@@ -8,7 +8,7 @@ get_weather:
         number:
           min: -90
           max: 90
-          step: 0.00001
+          step: any
           mode: box
     longitude:
       required: true
@@ -16,7 +16,7 @@ get_weather:
         number:
           min: -180
           max: 180
-          step: 0.00001
+          step: any
           mode: box
     parts:
       selector:
