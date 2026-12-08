@@ -38,3 +38,35 @@ jobs:
         with:
           category: integration
           ignore: brands
+  release_v010:
+    name: Release v0.1.0
+    needs: [tests, ha_contract, hassfest, hacs]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: qweather-release-v0.1.0
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish verified release if absent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(python -c 'import json; print(json.load(open("custom_components/qweather_service/manifest.json"))["version"])')
+          if [[ "$version" != "0.1.0" ]]; then
+            echo "Only the target version is eligible for this job."
+            exit 0
+          fi
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            echo "Release already exists."
+            exit 0
+          fi
+          gh release create v0.1.0 --target "$RELEASE_COMMIT" --title "QWeather Service v0.1.0" --notes "Initial QWeather-only HA integration with JWT authentication, multi-location weather, shared caching, request quota protection and native entities. CI passed; real HA runtime and forecast accuracy verification pending."
