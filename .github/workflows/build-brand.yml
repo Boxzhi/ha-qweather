@@ -1,0 +1,46 @@
+name: Build approved brand assets
+on:
+  push:
+    branches: [develop/brand-v0.1.3]
+    paths:
+      - assets/qweather-brand.webp
+      - .github/workflows/build-brand.yml
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop/brand-v0.1.3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install pillow
+      - name: Export PNG brand assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import hashlib
+          source = Path("assets/qweather-brand.webp")
+          raw = source.read_bytes()
+          assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == "6434b9b8718be2173dcd18ffc586a192d8873774"
+          image = Image.open(source).convert("RGBA")
+          assert image.size == (512, 512)
+          assert image.getpixel((0, 0))[3] == 0
+          path = Path("custom_components/qweather_service/brand")
+          for name, size in [("icon.png", 256), ("icon@2x.png", 512)]:
+              target = path / name
+              image.resize((size, size), Image.Resampling.LANCZOS).save(target, optimize=True)
+              with Image.open(target) as result:
+                  result.verify()
+              print(name, size, target.stat().st_size)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add custom_components/qweather_service/brand/icon.png custom_components/qweather_service/brand/icon@2x.png
+          git rm .github/workflows/build-brand.yml
+          git commit -m "Export verified approved QWeather PNG brand assets"
+          git push origin HEAD:develop/brand-v0.1.3

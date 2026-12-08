@@ -1,6 +1,6 @@
 """QWeather service constants."""
 DOMAIN = "qweather_service"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 MONTH_LIMIT = 45_000
 WARN_LIMIT = 40_000
 # All durations are seconds. GeoAPI results are never persistently cached.
