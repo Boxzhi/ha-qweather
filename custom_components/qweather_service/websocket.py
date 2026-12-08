@@ -58,9 +58,9 @@ async def ws_weather(hass, connection, msg):
 
 
 @websocket_api.websocket_command({vol.Required("type"): DOMAIN + "/search", vol.Required("query"): str})
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_search(hass, connection, msg):
-    connection.require_admin()
     await respond(hass, connection, msg, lambda client: client.search(msg["query"]))
 
 
@@ -73,12 +73,12 @@ async def ws_reverse(hass, connection, msg):
 
 
 @websocket_api.websocket_command({vol.Required("type"): DOMAIN + "/status"})
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_status(hass, connection, msg):
-    connection.require_admin()
 
     async def status(client):
-        result = client.budget.status()
+        result = {}
         try:
             finance = await client.finance()
             result["finance"] = {"as_of": finance.get("asOf"), "currency": finance.get("currency"),
@@ -90,5 +90,5 @@ async def ws_status(hass, connection, msg):
             result["stats"] = {"as_of": stats.get("asOf"), "success": stats.get("success", [])}
         except (APIError, BudgetExceeded):
             result["stats"] = None
-        return result
+        return {**client.budget.status(), **result}
     await respond(hass, connection, msg, status)

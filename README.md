@@ -1,6 +1,6 @@
 # QWeather Service for Home Assistant
 
-和风天气统一后端，自定义集成 Domain: qweather_service。当前 v0.1.0，真实 HA 安装及运行验收待进行。
+和风天气统一后端，自定义集成 Domain: qweather_service。当前 v0.1.1，v0.1.0 基础实体已在 HA 实机加载；WebSocket 权限修复后需重新验收。
 
 - 仅使用和风天气，不包含其他天气数据源。
 - JWT (Ed25519) 后端自动签名。私钥保存在 HA 本地配置条目，务必保护 HA 备份；不会从 WebSocket 或诊断返回。
