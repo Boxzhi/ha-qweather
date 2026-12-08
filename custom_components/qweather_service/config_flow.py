@@ -4,7 +4,8 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (TextSelector, TextSelectorConfig,
-                                             ObjectSelector)
+                                             ObjectSelector, ObjectSelectorConfig, SelectSelector,
+                                             SelectSelectorConfig, NumberSelector, NumberSelectorConfig, EntitySelector, EntitySelectorConfig)
 from . import get_budget
 from .auth import JWT
 from .client import Client, APIError
@@ -62,5 +63,12 @@ class QWeatherOptionsFlow(config_entries.OptionsFlow):
             else:
                 return self.async_create_entry(title="", data=user_input)
         schema = vol.Schema({vol.Optional("locations", default=self.config_entry.options.get("locations", [])):
-                             ObjectSelector()})
+                             ObjectSelector(ObjectSelectorConfig(multiple=True, label_field="name", fields={
+                                 "id": {"selector": TextSelector(), "required": True, "label": "ID"},
+                                 "name": {"selector": TextSelector(), "required": True, "label": "Name"},
+                                 "mode": {"selector": SelectSelector(SelectSelectorConfig(options=["fixed", "entity"])), "required": True, "default": "fixed", "label": "Mode"},
+                                 "latitude": {"selector": NumberSelector(NumberSelectorConfig(min=-90, max=90, step=0.00001, mode="box")), "label": "Latitude"},
+                                 "longitude": {"selector": NumberSelector(NumberSelectorConfig(min=-180, max=180, step=0.00001, mode="box")), "label": "Longitude"},
+                                 "entity_id": {"selector": EntitySelector(EntitySelectorConfig(domain=["person", "device_tracker", "zone"])), "label": "Location entity"},
+                             }))})
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

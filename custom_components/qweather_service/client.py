@@ -4,6 +4,7 @@ from collections import OrderedDict
 from copy import deepcopy
 from datetime import datetime, timezone, timedelta
 import time
+import math
 
 import aiohttp
 
@@ -45,6 +46,8 @@ class Client:
             raise APIError("network_or_json") from None
         if not isinstance(body, dict):
             raise APIError("invalid_payload")
+        if str(body.get("code", "200")) in ("401", "403", "429"):
+            self._blocked_until = time.monotonic() + 300
         if str(body.get("code", "200")) != "200":
             raise APIError("api_" + str(body["code"]) if str(body["code"]).isdigit() else "api_error")
         return body
@@ -170,10 +173,22 @@ class Client:
                     if not location_id or not date:
                         raise APIError("history_requires_verified_location_id_and_date")
                     dt = datetime.strptime(date, "%Y-%m-%d")
+                    # Resolve an explicit LocationID; do not silently substitute a nearby district.
+                    matches = await self._get("geo", "/geo/v2/city/lookup",
+                                              {"location": location_id, "number": "1", "lang": "zh"}, True)
+                    match = next((r for r in locations(matches) if r["id"] == location_id), None)
+                    if not match:
+                        raise APIError("history_location_unverified")
+                    distance = 111.2 * math.hypot(lat - match["latitude"],
+                        (lon - match["longitude"]) * math.cos(math.radians(lat)))
+                    if distance > 3:
+                        raise APIError("history_location_mismatch")
                     raw = await self._get(kind, "/v7/historical/weather",
                                           {"location": location_id, "date": dt.strftime("%Y%m%d"), "lang": "zh"}, True)
                     value = history(raw, date)
                     value["location_id"] = location_id
+                    value["location_distance_km"] = round(distance, 2)
+                    value["location_name"] = match["label"]
                     if not value["consistent"]:
                         raise APIError("history_inconsistent")
                 elif kind == "indices":
@@ -188,7 +203,7 @@ class Client:
                                           {"location": pos, "date": dt.strftime("%Y%m%d")}, True)
                     value = {"sunrise": raw.get("sunrise"), "sunset": raw.get("sunset")}
                 result["data"][kind] = value
-                for attr in (raw.get("metadata") or {}).get("attributions", []) + ((raw.get("refer") or {}).get("sources") or []):
+                for attr in ((raw.get("metadata") or {}).get("attributions") or []) + ((raw.get("refer") or {}).get("sources") or []):
                     if isinstance(attr, str) and attr not in result["attribution"]:
                         result["attribution"].append(attr)
             except (APIError, BudgetExceeded, ValueError, TypeError, AttributeError, KeyError) as exc:

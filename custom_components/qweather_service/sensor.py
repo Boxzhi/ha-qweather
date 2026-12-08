@@ -1,6 +1,7 @@
 """Essential diagnostic and weather sensors."""
 from datetime import timedelta
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
+from homeassistant.const import UnitOfDensity
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import ATTRIBUTION, DOMAIN
@@ -14,7 +15,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for coordinator in runtime["coordinators"]:
         for key, name, unit, device_class in (
             ("aqi", "AQI", None, SensorDeviceClass.AQI),
-            ("pm2_5", "PM2.5", "µg/m³", SensorDeviceClass.PM25),
+            ("pm2_5", "PM2.5", UnitOfDensity.MICROGRAMS_PER_CUBIC_METER, SensorDeviceClass.PM25),
             ("alerts", "Weather alerts", None, None),
         ):
             entities.append(LocationSensor(coordinator, entry, key, name, unit, device_class))

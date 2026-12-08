@@ -1,5 +1,7 @@
 """Native HA weather entities with daily and hourly forecast support."""
+from datetime import timezone
 from homeassistant.components.weather import WeatherEntity, WeatherEntityFeature
+from homeassistant.core import callback
 from homeassistant.const import UnitOfTemperature, UnitOfPressure, UnitOfSpeed, UnitOfLength
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -12,7 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 def forecast(row):
-    result = {"datetime": row["time"]}
+    result = {"datetime": timestamp(row["time"]).astimezone(timezone.utc).isoformat()}
     for key in ("condition", "humidity", "wind_bearing", "precipitation_probability", "cloud_coverage", "uv_index"):
         if row.get(key) is not None:
             result[key] = row[key]
@@ -74,13 +76,18 @@ class QWeatherEntity(CoordinatorEntity, WeatherEntity):
                 "source": "QWeather"}
 
     async def async_forecast_daily(self):
+        if not self.available:
+            return None
         return [forecast(x) for x in (self.coordinator.data or {}).get("data", {}).get("daily", [])
                 if timestamp(x.get("time"))]
 
     async def async_forecast_hourly(self):
+        if not self.available:
+            return None
         return [forecast(x) for x in (self.coordinator.data or {}).get("data", {}).get("hourly", [])
                 if timestamp(x.get("time"))]
 
+    @callback
     def _handle_coordinator_update(self):
-        self.async_write_ha_state()
-        self.async_update_listeners()
+        super()._handle_coordinator_update()
+        self.coordinator.config_entry.async_create_task(self.hass, self.async_update_listeners(None))

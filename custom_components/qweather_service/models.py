@@ -93,7 +93,10 @@ def daily(row):
                   night_text=(night.get("condition") or {}).get("text"),
                   daytime_probability=percentage((day.get("precipitation") or {}).get("probability")),
                   nighttime_probability=percentage((night.get("precipitation") or {}).get("probability")))
-    # The night interval crosses midnight. Keep separate probabilities; never call max a daily probability.
+    # The night interval crosses midnight. Do not represent daytime amount/probability as calendar-day totals.
+    result["daytime_precipitation"] = result.pop("precipitation")
+    result["nighttime_precipitation"] = quantity((night.get("precipitation") or {}).get("amount"))
+    result.pop("precipitation_probability", None)
     return result
 
 
